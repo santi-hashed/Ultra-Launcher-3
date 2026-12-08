@@ -1,0 +1,48 @@
+name: Build Ultra Launcher
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compilar escáner Python (Sidecar)
+        run: |
+          pip install pyinstaller
+          pyinstaller --onefile --noconsole scanner-py/scanner.py
+          mkdir -p src-tauri/binaries
+          move dist/scanner.exe src-tauri/binaries/scanner-x86_64-pc-windows-msvc.exe
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Instalar dependencias Frontend
+        run: npm install
+
+      - name: Compilar Ultra Launcher
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v0.1.0
+          releaseName: 'Ultra Launcher v0.1.0'
+          releaseBody: 'Instalador oficial de Ultra Launcher con soporte para Steam, Epic, GOG y Battle.net.'
+          releaseDraft: true
+          prerelease: false
